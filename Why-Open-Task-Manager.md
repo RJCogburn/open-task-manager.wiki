@@ -1,4 +1,3 @@
-# Why Open Task Manager
 *By RJCogburn*
 
 A friend of mine was about to pay for an app so he could see all the system
