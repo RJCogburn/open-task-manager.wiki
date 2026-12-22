@@ -3,11 +3,10 @@ Open Task Manager 0.87 has a **Virus scan** page. It checks your files with
 its scan settings on the page, so there are no commands or config files to
 learn.
 
-> **Getting it:** 0.87.0 is in the source now. On Arch, CachyOS and Manjaro you
-> can [build the package](https://github.com/RJCogburn/open-task-manager#install)
-> today. The `.deb`, `.rpm` and AppImage will be on the
-> [releases page](https://github.com/RJCogburn/open-task-manager/releases) once
-> 0.87.0 is published there.
+> **Getting it:** download 0.87 or newer from the
+> [releases page](https://github.com/RJCogburn/open-task-manager/releases/latest), or let the app update itself if you
+> installed the `.deb`, `.rpm` or AppImage. On Arch, CachyOS and Manjaro,
+> [build the package](https://github.com/RJCogburn/open-task-manager#install).
 
 ---
 
