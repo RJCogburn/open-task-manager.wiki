@@ -171,7 +171,7 @@ it uses now.
 
 Runs [Lynis](https://github.com/CISOfy/lynis) and explains each finding in plain
 words. Safe fixes come with a button and can be undone. Findings that are best
-left alone on a desktop say why.
+left alone on a desktop say why. See [What Is Lynis?](https://github.com/RJCogburn/open-task-manager/wiki/What-Is-Lynis).
 
 ### Virus scan
 
