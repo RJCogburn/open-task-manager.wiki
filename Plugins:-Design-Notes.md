@@ -1,8 +1,24 @@
-*By RJCoburn*
+*By RJCogburn*
 
-> **Status: under discussion.** Nothing on this page is built yet. It's a record
-> of how we're thinking about plugins, so anyone interested can weigh in.
-> Comments and ideas are welcome in
+> **Status: plugins work today.** Everything here is built except installing
+> plugins from a repository, which is still an idea.
+>
+> | Part | Status |
+> |---|---|
+> | Level 1: turn built-in tools on and off | Done, in 0.83 |
+> | Level 2: leave tools out at build time | Done, in 0.83 |
+> | Level 3: plugins added at runtime | Done, in 0.85 |
+> | Installing plugins from a repository | Not built, open for discussion |
+>
+> **To use a plugin:** put its folder in the plugins folder
+> (**Settings → Plugins → Open plugins folder**), click **Look again**, and
+> approve it.
+>
+> **To write one:** start from the [plugin guide](https://github.com/RJCogburn/open-task-manager/blob/main/docs/plugins.md) and the
+> [example plugin](https://github.com/RJCogburn/open-task-manager/tree/main/docs/plugins/example).
+>
+> This page explains the thinking behind the design. Where it and the guide
+> differ, the guide is right. Comments and ideas are welcome in
 > [Issues](https://github.com/RJCogburn/open-task-manager/issues).
 
 The question that started this: **how hard would it be to make every page a
@@ -11,18 +27,20 @@ what "plugin" means, so this page breaks it into three levels, explains how
 each would work, and lists the trade-offs. At the end there's a proposal for
 installing plugins from a repository, from inside the app.
 
+The answer turned out to be all three levels.
+
 ---
 
-## Where things stand today
+## Where it started
 
-Open Task Manager is already split into tools. Each page in the sidebar is a
+Open Task Manager was already split into tools. Each page in the sidebar is a
 folder in `src/tools/` (front end) with a matching file in `src-tauri/src/tools/`
 (back end). The sidebar finds tools by their folder, so adding one doesn't
 touch the rest of the app (see
 [CONTRIBUTING.md](https://github.com/RJCogburn/open-task-manager/blob/main/CONTRIBUTING.md)).
 Pages you aren't looking at already do no work.
 
-There are two limits:
+That left two limits, which still hold for the built-in tools:
 
 1. **Everything is decided at build time.** The tool list *looks* dynamic, but
    Vite resolves it when the app is built. A tool that wasn't there at build
@@ -32,10 +50,10 @@ There are two limits:
 
 ---
 
-## Level 1: Turn built-in tools on and off
+## Level 1: Turn built-in tools on and off (done)
 
 **What it is:** a switch per tool in Settings. A tool that's switched off
-disappears from the sidebar and stops doing any work.
+disappears from the sidebar and stops doing any work. Overview always stays.
 
 **How:**
 - Keep a list of enabled tools in settings, and filter the sidebar by it.
@@ -54,14 +72,13 @@ disappears from the sidebar and stops doing any work.
 
 ---
 
-## Level 2: Leave tools out at build time
+## Level 2: Leave tools out at build time (done)
 
 **What it is:** each Rust tool behind a Cargo feature, so a custom or minimal
 build can leave out, say, Benchmarks or Disk Space entirely.
 
 **How:** gate each tool's module and commands with `#[cfg(feature = "...")]`.
-The awkward part is the single command list in `lib.rs`, which needs a macro or
-conditional entries.
+The single command list in `lib.rs` has a condition on each entry.
 
 | Pros | Cons |
 |---|---|
@@ -69,11 +86,12 @@ conditional entries.
 | Packagers can drop tools that need things their distribution doesn't ship | More build combinations to test |
 | | Users can't change it without rebuilding |
 
-Worth doing only if someone actually asks for smaller builds.
+CPU, Memory, GPU, Overview and History are always included. The README explains
+[how to make a smaller build](https://github.com/RJCogburn/open-task-manager#smaller-builds).
 
 ---
 
-## Level 3: Real plugins, added at runtime
+## Level 3: Real plugins, added at runtime (done)
 
 **What it is:** someone installs a plugin and a new page appears, with no
 rebuild and no new release of the app.
@@ -84,7 +102,7 @@ This was the first question, and the answer is **no**. The thing that blocks it
 is the *build step*, not Svelte. React, Vue and every other modern framework
 are bundled the same way, so switching would leave us in the same place. The
 browser engine inside the app is perfectly able to load new JavaScript while
-it's running. What's missing is a **middleman**, a plugin host, between the app
+it's running. What was missing is a **middleman**, a plugin host, between the app
 and the plugins. That host has two halves.
 
 ### First Half: the front-end loader
@@ -92,26 +110,26 @@ and the plugins. That host has two halves.
 - A plugin is a folder, for example
   `~/.local/share/open-task-manager/plugins/battery/`, holding a `manifest.json`
   and an already-built `index.js`.
-- A Rust command lists the installed plugins. Tauri serves their files to the
-  window through a custom address scheme (`plugin://battery/index.js`).
-- The app loads each enabled plugin with `import()` and adds it to the sidebar
-  next to the built-in tools.
+- A Rust command lists the installed plugins, and hands over the code of the ones
+  you've approved.
+- Plugins appear in the sidebar next to the built-in tools. Until one is
+  approved, its page shows only the approval screen; after that, the app loads its
+  code with `import()`.
 - Plugins follow a framework-neutral contract, so authors can write their page
   in Svelte, React or plain JavaScript:
 
-```ts
+```js
 export default {
-  id: "battery",
-  label: "Battery",
-  icon: "M3 7h16v10H3zM21 10v4M6 10v4",
-  apiVersion: 1,
-  mount(el: HTMLElement, host: HostApi) {
+  mount(el, host) {
     // draw the page into el; host gives live readings, history,
-    // graphs, unit formatting, and a way to call the plugin's back end
+    // graphs, unit formatting, and a way to run the plugin's commands
     return () => { /* clean up when the page closes */ };
   },
 };
 ```
+
+The name, icon and API version are in `manifest.json`, so the app can show what a
+plugin is before running any of its code.
 
 ### Second Half: the back-end bridge
 
@@ -149,17 +167,25 @@ This is the part that matters most. A task manager can end processes, change
 priorities and ask for root through polkit. A plugin system means running other
 people's code next to that, so:
 
-- **Show the permissions before installing:** which programs the plugin can run.
-- **No dangerous access by default.** Plugins never get `pkexec`, ending
-  processes or changing priorities unless the user explicitly approves it.
+- **Nothing loads until you approve it.** The approval screen lists the programs
+  the plugin may run.
+- **A changed plugin asks again.** Approval covers the manifest and `index.js` as
+  they were. (Scripts the plugin runs from its own folder aren't checked for
+  changes.)
+- **No declared administrator programs.** A plugin whose manifest lists `sudo`,
+  `pkexec`, `su`, `doas` or `run0` is refused.
 - **Only load plugins from the user's own folder**, never from a system-wide
   folder another program could write to.
 - **Pin the API version.** The app refuses plugins built for an API it doesn't
   support, instead of letting them break.
 
+**This is not a sandbox.** A plugin's code runs inside the app with the app's own
+access. These rules keep an honest plugin honest, but they can't contain a
+malicious one. Only approve plugins from people you trust.
+
 | Pros | Cons |
 |---|---|
-| Anyone can add a page without forking the app | Weeks of work, not days |
+| Anyone can add a page without forking the app | More code to look after |
 | The core app stays small and focused | The plugin API has to stay stable across versions |
 | Niche tools (batteries, printers, containers, VMs, a specific RGB controller...) can exist without bloating everyone's install | Running third-party code inside a task manager is a real security risk |
 | Plugin pages can use any front-end framework | Plugins can't run Rust, only programs and scripts |
@@ -167,9 +193,9 @@ people's code next to that, so:
 
 ---
 
-## Installing plugins from a repository
+## Installing plugins from a repository (not built)
 
-Copying folders by hand works, but the nicer experience is a **Plugins page in
+Copying folders by hand is how it works today, but the nicer experience is a **Plugins page in
 the app** where you browse, install, update and remove plugins. Here's how that
 could work.
 
@@ -206,9 +232,8 @@ A separate GitHub repository, for example `open-task-manager-plugins`, holding:
 ### What the app does
 
 1. **Fetches `index.json`** only when you open the Plugins page, or for update
-   checks if you turned those on. Today the app contacts the internet only for
-   the speed test and update checks, both opt-in. Browsing plugins would be the
-   same kind of deliberate, opt-in request.
+   checks if you turned those on. The app only contacts the internet when you ask
+   it to or have agreed to it, and browsing plugins would follow the same rule.
 2. **Shows only plugins that work** with your version of the app (`apiVersion`).
 3. **Before installing, shows what the plugin can do**: the programs it runs, and
    whether it asks for anything sensitive.
@@ -238,15 +263,15 @@ If it grows, move toward "index only" for authors with a track record.
 
 ---
 
-## What I am currently working on
+## What's left
 
-1. **Level 1**: switches for built-in tools. Useful on its own right away.
-2. **The loader**: plugins from a local folder, with the front-end contract and
-   API version.
-3. **The back-end bridge**: declared commands and the permission prompt.
-4. **The repository**: `index.json`, signed downloads, and the Plugins page.
-
-Each step is useful by itself, and none needs a rewrite of the front end. Level 2 Is it really needed?
+1. ~~**Level 1**: switches for built-in tools.~~ Done.
+2. ~~**Level 2**: smaller builds.~~ Done.
+3. ~~**The loader**: plugins from a local folder, with the front-end contract and
+   API version.~~ Done.
+4. ~~**The back-end bridge**: declared commands and the approval screen.~~ Done.
+5. **The repository**: `index.json`, signed downloads, and a Plugins page to
+   browse them. Not started.
 
 If you'd use plugins, or have one in mind you'd like to write, please say so in
 [Issues](https://github.com/RJCogburn/open-task-manager/issues). Knowing what

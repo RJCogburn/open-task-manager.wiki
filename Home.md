@@ -30,9 +30,12 @@ Manager does that too, and then keeps going:
 - **Answers, not just numbers.** Is my drive healthy? What's filling it up?
   Which program is using the network? Can other computers reach it? Was that
   program installed by my package manager, or did it come from somewhere else?
+- **"Why is it slow?"** A slowdown check looks for what's holding the computer
+  up and explains what it finds.
 - **Things you'd normally need separate apps for.** A disk space analyzer,
-  benchmarks, an internet speed test, an installed-apps list by size, and CSV
-  logging, all built in.
+  benchmarks, an internet speed test, a startup manager, a security audit, a
+  virus scan, an installed-apps list by size, and recorded history, all in one
+  window.
 - **It keeps working when you close it.** It can sit in the tray, keep logging,
   show a desktop widget, and share its readings with Plasma widgets, GNOME
   extensions or conky.
@@ -48,13 +51,33 @@ Manager does that too, and then keeps going:
 
 One screen with CPU, memory, every GPU, every drive and every network interface,
 each with a live graph. You can drag the cards into the order and columns you
-like, and the layout is remembered.
+like, and the layout is remembered. Click any graph to pause them all, then step
+through time with the arrow keys.
+
+### Slowdown check
+
+![Slowdown check page](https://raw.githubusercontent.com/RJCogburn/open-task-manager/main/docs/screenshots/slowdown.png)
+
+Looks for what could be making the computer slow right now: programs waiting on
+the processor, memory or disks, swapping, programs using too much, full or
+failing drives, heat, and slow start-up. Each finding is explained, and some
+come with a fix. For stutters that come and go, it can watch for 30 seconds and
+show what was busiest at the worst moments.
+
+### History
+
+![History page](https://raw.githubusercontent.com/RJCogburn/open-task-manager/main/docs/screenshots/history.png)
+
+Read back what the app recorded while you weren't watching: a whole day or part
+of one, with each line's average and peak. Put two days side by side to compare
+before and after a change. (Turn recording on in Settings first.)
 
 ### Processes
 
 ![Processes page](https://raw.githubusercontent.com/RJCogburn/open-task-manager/main/docs/screenshots/processes.png)
 
 - Sort by name, PID, user, CPU, memory, disk activity, status or priority
+- See which programs load each graphics card, and how much of its memory they hold
 - Search by name, full command line or PID
 - Show only your own processes, and hide or show kernel threads
 - End, kill, or change a process's priority (Highest to Lowest, no need to
@@ -82,6 +105,9 @@ A card for each drive with its model, space used, read and write speed,
 temperature and **SMART health**, so you find out a drive is failing *before* it
 fails. Each drive also has a folder-by-folder look at what's filling it.
 
+It also shows each drive's firmware version, warns about versions known to be
+bad, and offers updates where fwupd has them.
+
 ### Disk Space
 
 A fast, parallel disk scanner in the spirit of ncdu and Filelight. It counts the
@@ -97,8 +123,7 @@ install.
   Snap, an AppImage, your home folder, or installed by hand. If a program sits
   in a system folder but *no installed package owns it*, it gets flagged. That's
   the kind of thing you want to know about.
-- A built-in internet speed test (LibreSpeed, or Ookla's speedtest if you have
-  it installed)
+- A built-in internet speed test (LibreSpeed)
 
 ### Connections
 
@@ -122,7 +147,7 @@ CPU power (through RAPL, which needs root). Celsius or Fahrenheit.
 - CPU and memory benchmarks, built in
 - Disk benchmark with `fio`
 - Graphics benchmark with `glmark2`
-- Internet speed with LibreSpeed or Ookla
+- Internet speed with LibreSpeed
 
 Results can be remembered so you can compare before and after a change.
 
@@ -130,6 +155,37 @@ Results can be remembered so you can compare before and after a change.
 
 Your pacman, dpkg, rpm and Flatpak packages in one list, sorted by size, so you
 can see what's actually taking up room.
+
+### Startup
+
+![Startup page](https://raw.githubusercontent.com/RJCogburn/open-task-manager/main/docs/screenshots/startup.png)
+
+Everything that starts with the computer or when you log in: autostart apps,
+your services, system services and `@reboot` crontab lines, in one list with a
+switch for each. It shows how long each one held up start-up and how much memory
+it uses now.
+
+### Security audit
+
+![Security audit page](https://raw.githubusercontent.com/RJCogburn/open-task-manager/main/docs/screenshots/security.png)
+
+Runs [Lynis](https://github.com/CISOfy/lynis) and explains each finding in plain
+words. Safe fixes come with a button and can be undone. Findings that are best
+left alone on a desktop say why.
+
+### Virus scan
+
+*New in 0.87.* Checks Downloads, your home folder or any other folder with
+[ClamAV](https://www.clamav.net/), with its scan settings on the page. It shows
+how fresh the virus definitions are, and lists files that were too big to check
+fully instead of calling them clean. See
+[New in 0.87: Virus Scan](https://github.com/RJCogburn/open-task-manager/wiki/New-in-0.87:-Virus-Scan).
+
+### Plugins
+
+Pages other people write, loaded from a folder once you approve them. See
+[how plugins work](https://github.com/RJCogburn/open-task-manager/wiki/Plugins:-Design-Notes) and
+[how to write one](https://github.com/RJCogburn/open-task-manager/blob/main/docs/plugins.md).
 
 ### System tray, widgets and the readings feed
 
@@ -143,19 +199,22 @@ can see what's actually taking up room.
   so nothing gets measured twice. No network port is opened and nothing is
   written to disk. See [the readings feed docs](https://github.com/RJCogburn/open-task-manager/blob/main/docs/readings-feed.md).
 
-### Logging
+### Recording
 
 Record the hardware you choose (CPU, memory, disks, network, GPU,
 temperatures) to CSV files, one per kind of hardware per day, at the interval
 you choose. Old files are cleaned up after the number of days you set. Open
-them in any spreadsheet to see what your machine was doing overnight.
+them on the History page, or in any spreadsheet, to see what your machine was
+doing overnight.
 
 ### Settings
 
 Graph style (smooth, straight, step or bars), fill, grid, line thickness and
-how much history to keep; light, dark or system theme; units; update speed
-(1, 2 or 5 seconds); start page; start at login; confirm before ending a
-process; and the logging, widget and update options above.
+how much history to keep; light, dark, Neon and HUD themes, or your system's;
+your own accent, background, sidebar, panel and text colors; units; update speed
+(0.5, 1, 2 or 5 seconds); start page; start at login; confirm before ending a
+process; switching off pages you don't use, which stops their work too; and the
+recording, widget, plugin and update options above.
 
 ### Updates
 
@@ -181,14 +240,18 @@ for:
 | GPU use, temperature and power | `nvidia-smi`, radeontop, nvtop | GPU |
 | CPU power draw | powertop, turbostat | Power & Thermals |
 | Disk and graphics speed | `fio`, `glmark2` | Benchmarks |
-| Internet speed | a website or `speedtest` | Network / Benchmarks |
+| Internet speed | a website | Network / Benchmarks |
 | Which packages are biggest | package manager queries | Installed Apps |
-| What happened while you were away | a script and cron | Logging |
+| What starts with the computer | `systemctl`, autostart folders, `crontab` | Startup |
+| Why the computer is slow | `top`, `iostat`, `vmstat`, `systemd-analyze` | Slowdown check |
+| Whether security settings could be better | `lynis` | Security audit |
+| Whether a download is infected | `clamscan` | Virus scan |
+| What happened while you were away | a script and cron | History |
 
 Open Task Manager doesn't reinvent these tools. It **uses** them, the same
 trusted open source programs, and puts the results somewhere you can actually
-read them. If an optional one isn't installed, the app tells you which package
-to install for your distribution.
+read them. If an optional one isn't installed, the page that needs it offers to
+install it with your package manager, asking for your password first.
 
 ### 2. It's built to answer real questions
 
@@ -212,7 +275,7 @@ programs' processes, and a task manager has to see them.)
 ### 4. It doesn't stop when the window closes
 
 Built-in task managers are something you open when there's a problem. Open Task
-Manager can also run quietly in the tray, keep a log, show a desktop widget and
+Manager can also run quietly in the tray, record its readings, show a desktop widget and
 feed your other widgets, so when there *is* a problem you already have the
 history.
 
@@ -234,8 +297,10 @@ interface on Tauri, not a bundled copy of Chrome.
 ### 6. It respects you
 
 - No account, no telemetry, no ads, no paid tier
-- It only contacts the internet when you run a speed test, and, if you say yes,
-  once a day to ask GitHub whether there's a new version
+- It only contacts the internet when you ask it to: to run a speed test, check
+  for drive firmware, install a missing tool or update virus definitions. If you
+  say yes, it also asks GitHub once a day whether there's a new version, and
+  ClamAV keeps its own definitions up to date
 - Signed updates
 - GPL-3.0: the code is all there to read, change and share
 
@@ -243,7 +308,8 @@ interface on Tauri, not a bundled copy of Chrome.
 
 Each tool lives in its own folder, front end and back end. If there's a tool you
 wish were in here, [CONTRIBUTING.md](https://github.com/RJCogburn/open-task-manager/blob/main/CONTRIBUTING.md)
-explains how to add one.
+explains how to add one. Or write a
+[plugin](https://github.com/RJCogburn/open-task-manager/blob/main/docs/plugins.md), which needs no changes to the app.
 
 ---
 
